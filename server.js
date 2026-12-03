@@ -11,12 +11,14 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 
+const { readData, writeData, usingBlob } = require('./lib/store');
+
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
-const DATA_PATH = path.join(DATA_DIR, 'rsvps.json');
 const CODE_PATH = path.join(DATA_DIR, 'host-code.txt');
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.VERCEL ? '0.0.0.0' : '127.0.0.1';
 
 const WORDS = ['holly', 'cocoa', 'spruce', 'cookie', 'candle', 'winter', 'nutmeg', 'ribbon', 'pine', 'star', 'berry', 'hearth'];
 
@@ -25,23 +27,30 @@ function randInt(max) {
   return crypto.randomBytes(4).readUInt32BE(0) % max;
 }
 
-function ensureStorage() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(DATA_PATH)) {
-    fs.writeFileSync(DATA_PATH, `${JSON.stringify({ rsvps: [] }, null, 2)}\n`, { mode: 0o600 });
-  }
+function readOrganizerCode() {
   const fromEnv = process.env.ORGANIZER_CODE && process.env.ORGANIZER_CODE.trim();
   if (fromEnv) return fromEnv;
-  if (fs.existsSync(CODE_PATH)) {
+  try {
     const existing = fs.readFileSync(CODE_PATH, 'utf8').trim();
     if (existing) return existing;
+  } catch (err) {
+    if (err.code !== 'ENOENT') console.error(err);
+  }
+  if (process.env.VERCEL) {
+    console.error('ORGANIZER_CODE is not set. The host list will stay locked.');
+    return '';
   }
   const code = `${WORDS[randInt(WORDS.length)]}-${WORDS[randInt(WORDS.length)]}-${randInt(90) + 10}`;
-  fs.writeFileSync(CODE_PATH, `${code}\n`, { mode: 0o600 });
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(CODE_PATH, `${code}\n`, { mode: 0o600 });
+  } catch (err) {
+    console.error('Could not save the host code.', err);
+  }
   return code;
 }
 
-const ORGANIZER_CODE = ensureStorage();
+const ORGANIZER_CODE = readOrganizerCode();
 
 function securityHeaders() {
   return {
@@ -225,28 +234,17 @@ function safeEqual(a, b) {
 }
 
 function authed(req) {
+  if (!ORGANIZER_CODE) return false;
   return safeEqual(req.headers['x-organizer-key'] || '', ORGANIZER_CODE);
-}
-
-async function loadData() {
-  const raw = await fs.promises.readFile(DATA_PATH, 'utf8');
-  const data = JSON.parse(raw);
-  if (!data || !Array.isArray(data.rsvps)) throw new Error('Guest list file is unreadable');
-  return data;
 }
 
 let chain = Promise.resolve();
 
 function withData(mutator) {
   const run = chain.then(async () => {
-    const data = await loadData();
+    const data = await readData();
     const result = await mutator(data);
-    if (result && result.save) {
-      const json = `${JSON.stringify({ rsvps: data.rsvps }, null, 2)}\n`;
-      const tmp = `${DATA_PATH}.tmp`;
-      await fs.promises.writeFile(tmp, json, { mode: 0o600 });
-      await fs.promises.rename(tmp, DATA_PATH);
-    }
+    if (result && result.save) await writeData(data);
     return result;
   });
   chain = run.then(() => undefined, () => undefined);
@@ -408,7 +406,7 @@ async function handleApi(req, res, pathname) {
       return;
     }
     const body = await readBody(req);
-    if (!safeEqual(clean(body.code, 80), ORGANIZER_CODE)) {
+    if (!ORGANIZER_CODE || !safeEqual(clean(body.code, 80), ORGANIZER_CODE)) {
       sendJSON(res, 401, { ok: false, error: 'That code did not open the list.' });
       return;
     }
@@ -497,7 +495,14 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Cookies, Crafts & Coffee is at http://127.0.0.1:${PORT}`);
-  console.log(`Host list: http://127.0.0.1:${PORT}/admin.html`);
+server.listen(PORT, HOST, () => {
+  console.log(`Cookies, Crafts & Coffee is at http://${HOST}:${PORT}`);
+  console.log(`Host list: http://${HOST}:${PORT}/admin.html`);
+  console.log(
+    usingBlob()
+      ? 'RSVP storage: Vercel Blob'
+      : process.env.VERCEL
+        ? 'RSVP storage: temporary until a Blob store is connected'
+        : 'RSVP storage: local data/rsvps.json'
+  );
 });

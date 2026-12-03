@@ -4,5 +4,8 @@
   "description": "Christmas RSVP site for Cookies, Crafts & Coffee",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
   }
 }
