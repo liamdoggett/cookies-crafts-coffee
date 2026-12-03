@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+npm-debug.log*
+.env
+.env.*
+data/host-code.txt
+data/rsvps.json
+*.tmp
+.vscode/
+.idea/

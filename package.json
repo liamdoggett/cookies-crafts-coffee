@@ -1,0 +1,8 @@
+{
+  "name": "cookies-crafts-coffee",
+  "private": true,
+  "description": "Christmas RSVP site for Cookies, Crafts & Coffee",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

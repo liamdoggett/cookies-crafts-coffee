@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102820">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Host list · Cookies, Crafts &amp; Coffee</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..650&family=Great+Vibes&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin">
+  <div class="admin-wrap">
+    <header class="admin-head">
+      <div>
+        <p class="script">for the host</p>
+        <h1>The guest list</h1>
+      </div>
+      <a href="/">Back to the invitation</a>
+    </header>
+
+    <section id="gate" class="panel">
+      <h2>Open the list</h2>
+      <p class="unlock-copy">This page is only for the person holding the replies. The code is in <code>data/host-code.txt</code> on the computer running the site.</p>
+      <form id="unlock" autocomplete="current-password">
+        <label class="field">
+          <span>Host code</span>
+          <input name="code" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button" type="submit">Open the list</button>
+        <p id="unlock-status" role="status"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" class="panel" hidden>
+      <div class="dash-bar">
+        <h2>Replies</h2>
+        <div class="dash-actions">
+          <button class="button button-small" id="refresh" type="button">Refresh</button>
+          <button class="button button-small" id="copy" type="button">Copy list</button>
+          <button class="button button-small" id="lock" type="button">Lock</button>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <label class="search-label field">
+        <span>Search</span>
+        <input id="search" type="search" placeholder="Name, email, or note" autocomplete="off">
+      </label>
+      <div id="list"></div>
+      <p id="dash-status" role="status"></p>
+    </section>
+  </div>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
